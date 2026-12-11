@@ -17,6 +17,7 @@ class Aggregator:
         alert_min_altitude_ft: float = 0.0,
         stale_after: float,
         priorities: dict[str, int],
+        intervals: dict[str, float] | None = None,
     ):
         self.home_lat = home_lat
         self.home_lon = home_lon
@@ -25,6 +26,10 @@ class Aggregator:
         self.alert_min_altitude_ft = alert_min_altitude_ft
         self.stale_after = stale_after
         self.priorities = priorities
+        # Seconds between each source's polls. Its aircraft are kept until the next poll is due
+        # (plus stale_after): adsb.lol is polled every 200 s, so with stale_after alone (90 s)
+        # its aircraft vanished for minutes at a time between polls.
+        self.intervals = intervals or {}
         self._by_source: dict[str, dict[str, Aircraft]] = {}
         self._overhead: set[str] = set()
 
@@ -47,9 +52,10 @@ class Aggregator:
         """Current aircraft within radius of home, nearest first."""
         now = time.time() if now is None else now
         merged: dict[str, list[Aircraft]] = {}
-        for aircraft in self._by_source.values():
+        for source, aircraft in self._by_source.items():
+            keep_for = self.stale_after + self.intervals.get(source, 0)
             for a in aircraft.values():
-                if now - a.last_seen <= self.stale_after:
+                if now - a.last_seen <= keep_for:
                     merged.setdefault(a.icao24, []).append(a)
 
         result = []

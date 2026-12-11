@@ -77,6 +77,7 @@ class AppState:
             alert_min_altitude_ft=settings.alert_min_altitude_ft,
             stale_after=settings.stale_after,
             priorities={s.name: s.priority for s in self.sources},
+            intervals={s.name: s.interval for s in self.sources},
         )
         self.store = SightingStore(settings.data_dir / "sightings.db")
         self.enrichment_cache = EnrichmentCache(settings.data_dir / "enrichment.db")

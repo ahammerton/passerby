@@ -148,7 +148,8 @@ class Settings(BaseSettings):
     # METAR weather for nearby airports from aviationweather.gov.
     weather_interval: int = 600
 
-    # Seconds after which an aircraft with no updates is dropped.
+    # Seconds after which an aircraft with no updates is dropped, on top of its source's poll
+    # interval (so aircraft from a feed polled every 200 s stay until its next poll).
     stale_after: int = 90
     # Seconds between pushes to connected browsers.
     broadcast_interval: float = 2.0
