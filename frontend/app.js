@@ -2442,13 +2442,11 @@ async function init() {
   photosEnabled = cfg.photos;
   const home = [cfg.home.lat, cfg.home.lon];
   homeLatLng = home;
+  // The local area: the train radius, fitted to the map as it is now (window size, panel shown
+  // or hidden), whether or not trains are on.
   const homeView = () => {
-    if (cfg.trains) {
-      // Start zoomed to the train area so nearby trains are visible straight away.
-      map.fitBounds(L.latLng(home).toBounds((cfg.train_radius_km || 5) * 2000));
-    } else {
-      map.setView(home, 9);
-    }
+    map.invalidateSize();
+    map.fitBounds(L.latLng(home).toBounds((cfg.train_radius_km || 5) * 2000), { padding: [16, 16] });
   };
   homeView();
   // Zoomed out beyond the starting view, train badges drop the headcode so they stay small.
