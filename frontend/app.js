@@ -480,7 +480,7 @@ for (const id of ["overhead", "interesting", "aircraft"]) {
   });
 }
 
-// ---------- tabs, drawer and filter ----------
+// ---------- side panel tabs (one per kind of thing) and table filters ----------
 
 const remember = (key, value) => { try { localStorage.setItem(key, value); } catch {} };
 const recall = (key) => { try { return localStorage.getItem(key); } catch { return null; } };
@@ -488,11 +488,17 @@ const recall = (key) => { try { return localStorage.getItem(key); } catch { retu
 function showTab(group, id) {
   const nav = document.querySelector(`[data-tabs="${group}"]`);
   for (const b of nav.querySelectorAll("button[data-tab]")) {
-    b.classList.toggle("active", b.dataset.tab === id);
-    document.getElementById(b.dataset.tab).hidden = b.dataset.tab !== id;
+    const on = b.dataset.tab === id;
+    b.classList.toggle("active", on);
+    b.setAttribute("aria-selected", String(on));
+    document.getElementById(b.dataset.tab).hidden = !on;
   }
   remember(`tab-${group}`, id);
-  if (group === "drawer") applyFilter();
+  // The open tab's markers stay bright and the rest fade back (weather has none of its own).
+  const kind = nav.querySelector(`[data-tab="${id}"]`)?.dataset.layer;
+  if (kind) map.getContainer().dataset.focus = kind;
+  else delete map.getContainer().dataset.focus;
+  tidyPanel();
 }
 
 for (const nav of document.querySelectorAll("[data-tabs]")) {
@@ -500,41 +506,48 @@ for (const nav of document.querySelectorAll("[data-tabs]")) {
     const b = e.target.closest("button[data-tab]");
     if (b) showTab(nav.dataset.tabs, b.dataset.tab);
   });
+  // Arrow keys move between tabs, as in any tab list.
+  nav.addEventListener("keydown", (e) => {
+    if (!["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) return;
+    const buttons = [...nav.querySelectorAll("button[data-tab]")].filter(tabShown);
+    const i = buttons.indexOf(document.activeElement);
+    if (i < 0) return;
+    e.preventDefault();
+    const next = buttons[(i + (e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : -1) + buttons.length) % buttons.length];
+    showTab(nav.dataset.tabs, next.dataset.tab);
+    next.focus();
+  });
 }
 
 function restoreTabs() {
-  // Called once trains are known, so a remembered Trains/Departures tab can be shown.
-  for (const group of ["drawer", "panel"]) {
-    const id = recall(`tab-${group}`);
-    const button = id && document.querySelector(`[data-tabs="${group}"] [data-tab="${id}"]`);
-    if (button && tabShown(button)) showTab(group, id);
-  }
+  // Called once trains are known, so a remembered Trains tab can be shown.
+  const id = recall("tab-panel");
+  const button = id && document.querySelector(`[data-tabs="panel"] [data-tab="${id}"]`);
+  if (button && tabShown(button)) showTab("panel", id);
 }
 
-const drawer = document.getElementById("drawer");
+// Sections with nothing in them ("Nothing overhead", "Loading…") are left out rather than shown
+// empty; a failed feed still shows its error. A tab with nothing at all says so once.
+const panelBody = document.querySelector("#panel .panel-body");
+function tidyPanel() {
+  for (const section of panelBody.querySelectorAll(".tab-panel > section:not(.table-section)")) {
+    const items = section.querySelectorAll(":scope > .list > li");
+    section.classList.toggle("nothing", items.length > 0 &&
+      [...items].every((li) => li.classList.contains("empty") && !li.classList.contains("error")));
+  }
+  const open = panelBody.querySelector(".tab-panel:not([hidden])");
+  const anything = open && [...open.querySelectorAll(":scope > section")].some((x) => !x.hidden && !x.classList.contains("nothing"));
+  panelBody.querySelector(".quiet").hidden = !open || anything;
+}
+new MutationObserver(tidyPanel).observe(panelBody, { childList: true, subtree: true });
+
 let mapResizeTimer = null;
 const refreshMapSize = () => {
   clearTimeout(mapResizeTimer);
   mapResizeTimer = setTimeout(() => map.invalidateSize(), 50);
 };
 
-function setDrawerHeight(px) {
-  const h = Math.round(Math.min(Math.max(px, 90), window.innerHeight * 0.7));
-  drawer.style.setProperty("--drawer-height", `${h}px`);
-  remember("drawer-height", h);
-  refreshMapSize();
-}
-
-function setDrawerCollapsed(collapsed) {
-  drawer.classList.toggle("collapsed", collapsed);
-  document.getElementById("drawer-toggle").textContent = collapsed ? "▴" : "▾";
-  remember("drawer-collapsed", collapsed ? "1" : "");
-  refreshMapSize();
-}
-
-document.getElementById("drawer-toggle").addEventListener("click", () => setDrawerCollapsed(!drawer.classList.contains("collapsed")));
-
-// Side panel: hide it all, or fold away groups in the Now tab. Both are remembered.
+// Side panel: hide it all, leaving a strip to bring it back. Remembered.
 function setPanelHidden(hidden) {
   document.getElementById("main").classList.toggle("panel-hidden", hidden);
   document.getElementById("panel-show").hidden = !hidden;
@@ -544,6 +557,12 @@ function setPanelHidden(hidden) {
 document.getElementById("panel-hide").addEventListener("click", () => setPanelHidden(true));
 document.getElementById("panel-show").addEventListener("click", () => setPanelHidden(false));
 if (recall("panel-hidden")) setPanelHidden(true);
+
+// A status line under a tab's title: a coloured dot and what the feed is doing.
+function liveLine(id, cls, text) {
+  const el = document.getElementById(id);
+  if (el) el.innerHTML = `<span class="dot ${cls}"></span>${esc(text)}`;
+}
 
 // ---------- selection: one aircraft, train or bus, its details at the top of the side panel ----------
 // Picked on the map, in the Now tab or in the tables; the map centres on it.
@@ -573,6 +592,8 @@ function select(kind, id) {
   const item = selectedItem();
   if (!item) return deselect();
   if (document.getElementById("main").classList.contains("panel-hidden")) setPanelHidden(false);
+  const tab = document.querySelector(`[data-tabs="panel"] [data-tab="${KIND_GROUP[kind]}-tab"]`);
+  if (tab && tabShown(tab) && !tab.classList.contains("active")) showTab("panel", tab.dataset.tab);
   if (kind === "aircraft") {
     map.setView(markers.get(id)?.getLatLng() || [item.lat, item.lon], Math.max(map.getZoom(), SELECT_ZOOM.aircraft));
     loadPhoto(id);
@@ -616,9 +637,9 @@ function deselect() {
   if (wasStation && map.hasLayer(spaceLayer)) drawSpace(); // un-highlight its path
 }
 
-const DETAILS_TITLE = { aircraft: "✈ Selected aircraft", train: "🚆 Selected train", bus: "🚌 Selected bus",
-  disruption: "⚠ Bus disruption", road: "🚧 Road closure", ship: "🚢 Selected ship",
-  rail: "🚆 Rail disruption", station: "🛰 Space station" };
+const DETAILS_TITLE = { aircraft: "Selected aircraft", train: "Selected train", bus: "Selected bus",
+  disruption: "Bus disruption", road: "Road closure", ship: "Selected ship",
+  rail: "Rail disruption", station: "Space station" };
 
 // Re-rendered on every update while something is selected.
 function renderDetails() {
@@ -653,7 +674,7 @@ document.getElementById("details").addEventListener("click", (e) => {
 map.on("click", () => selection.kind && deselect());
 document.addEventListener("click", (e) => {
   if (!selection.kind || e.target.closest(`#map, #details, #station-view, [data-icao], [data-train], [data-bus], [data-disruption], [data-road], [data-ship], [data-rail], [data-space],
-      button, a, input, select, summary, label, #drawer-handle`)) return;
+      button, a, input, select, summary, label`)) return;
   deselect();
 });
 document.addEventListener("keydown", (e) => {
@@ -674,41 +695,17 @@ function markSelected() {
   highlightBus();
 }
 
-const foldedGroups = new Set((recall("folded-groups") || "").split(",").filter(Boolean));
-for (const group of document.querySelectorAll("#now-tab .group")) {
-  group.classList.toggle("collapsed", foldedGroups.has(group.id));
-  const head = group.querySelector(".group-head");
-  head.setAttribute("aria-expanded", String(!foldedGroups.has(group.id)));
-  head.addEventListener("click", () => {
-    const folded = group.classList.toggle("collapsed");
-    head.setAttribute("aria-expanded", String(!folded));
-    if (folded) foldedGroups.add(group.id);
-    else foldedGroups.delete(group.id);
-    remember("folded-groups", [...foldedGroups].join(","));
-  });
-}
-document.getElementById("drawer-handle").addEventListener("pointerdown", (e) => {
-  e.preventDefault();
-  const startY = e.clientY, startH = drawer.getBoundingClientRect().height;
-  const move = (ev) => setDrawerHeight(startH + (startY - ev.clientY));
-  const up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); };
-  window.addEventListener("pointermove", move);
-  window.addEventListener("pointerup", up);
-});
-if (recall("drawer-height")) setDrawerHeight(+recall("drawer-height"));
-if (recall("drawer-collapsed")) setDrawerCollapsed(true);
-
-// Filter the visible table by any text in its rows (callsign, type, route, operator...).
-const filterInput = document.getElementById("filter");
+// Each table has its own filter: any text in a row (callsign, type, route, operator...).
+const filters = [...document.querySelectorAll(".table-filter")];
 function applyFilter() {
-  const q = filterInput.value.trim().toLowerCase();
-  for (const body of ["aircraft", "train-nearby", "bus-nearby", "ship-nearby"]) {
-    for (const row of document.getElementById(body).rows) {
+  for (const input of filters) {
+    const q = input.value.trim().toLowerCase();
+    for (const row of document.getElementById(input.dataset.table).rows) {
       if (!row.classList.contains("empty")) row.hidden = q !== "" && !row.textContent.toLowerCase().includes(q);
     }
   }
 }
-filterInput.addEventListener("input", applyFilter);
+for (const input of filters) input.addEventListener("input", applyFilter);
 
 // ---------- data ----------
 
@@ -807,12 +804,14 @@ async function loadStats() {
   try {
     const stats = await getJSON("/api/stats");
     const s = stats.last_24h;
-    document.getElementById("stats").innerHTML =
-      `<div data-layer="aircraft"><b>${s.aircraft}</b><span>aircraft</span></div>
-       <div data-layer="aircraft"><b>${s.visits}</b><span>sightings</span></div>
-       <div data-layer="aircraft"><b>${s.overhead}</b><span>overhead</span></div>` +
-      (stats.ships ? `<div data-layer="ships"><b>${stats.ships.last_24h.ships}</b><span>vessels</span></div>` : "");
-    fixToday();
+    document.getElementById("aircraft-stats").innerHTML =
+      `<div><b>${s.aircraft}</b><span>aircraft, last 24 h</span></div>
+       <div><b>${s.visits}</b><span>sightings</span></div>
+       <div><b>${s.overhead}</b><span>overhead</span></div>`;
+    if (stats.ships) {
+      document.getElementById("ships-stats").innerHTML =
+        `<div><b>${stats.ships.last_24h.ships}</b><span>vessels, last 24 h</span></div>`;
+    }
   } catch (e) {
     console.warn(e);
   }
@@ -1021,17 +1020,18 @@ function renderTrainPositions(positions) {
 }
 
 function renderTrains(trains) {
-  // Trains are on: show their tabs and sections.
+  // Trains are on: show their tab and sections.
   document.querySelector('[data-tab="trains-tab"]').hidden = false;
-  document.querySelector('[data-tab="departures-tab"]').hidden = !(trains.boards || []).length;
+  document.getElementById("departures-section").hidden = !(trains.boards || []).length;
   fixTabs();
   const st = trains.status;
   const title = st.error || (st.connected
     ? `Live · ${st.messages} reports received · tracking ${st.tracked} trains nationally` +
       (st.timetable ? ` · ${st.matched} matched to the timetable` : " · timetable loading…")
     : "Connecting to Network Rail…");
-  document.getElementById("trains-status").innerHTML =
-    `<span class="dot ${st.connected ? "ok" : st.ok === false ? "err" : ""}" title="${esc(title)}"></span>`;
+  const trainsDot = st.connected ? "ok" : st.ok === false ? "err" : "";
+  document.getElementById("trains-status").innerHTML = `<span class="dot ${trainsDot}" title="${esc(title)}"></span>`;
+  liveLine("trains-live", trainsDot, title);
   drawTrainStatic(trains);
   renderTrainPositions(trains.positions);
 
@@ -1284,7 +1284,7 @@ const busMarkers = new Map(); // id -> marker, with .glide = { from, to, start }
 let busMinZoom = 12;
 let latestBuses = [];
 const BUS_GLIDE_MS = 2500;
-const BUS_LAYER_NAME = '<span class="bus-layer-name">🚌 Buses</span><span class="bus-zoom-hint"> · zoom in</span>';
+const BUS_LAYER_NAME = '<span class="bus-layer-name">Buses</span><span class="bus-zoom-hint"> · zoom in</span>';
 
 function busesVisible() {
   return map.hasLayer(busLayer) && map.getZoom() >= busMinZoom;
@@ -1426,8 +1426,9 @@ function busPopup(b) {
 function renderBusTable(snapshot) {
   const st = snapshot.status || {};
   document.getElementById("buses-count").textContent = latestBuses.length;
-  document.getElementById("buses-status").innerHTML =
-    `<span class="dot ${st.ok ? "ok" : st.ok === false ? "err" : ""}" title="${esc(st.error || "Live")}"></span>`;
+  const busesDot = st.ok ? "ok" : st.ok === false ? "err" : "";
+  document.getElementById("buses-status").innerHTML = `<span class="dot ${busesDot}" title="${esc(st.error || "Live")}"></span>`;
+  liveLine("buses-live", busesDot, st.error || "Live · Bus Open Data Service");
   document.getElementById("bus-nearby").innerHTML = latestBuses.length
     ? latestBuses.slice(0, 200).map((b) => `<tr data-bus="${esc(b.id)}">
         <td class="icon">🚌</td>
@@ -1579,7 +1580,7 @@ function renderDisruptions(snapshot) {
     ? latestDisruptions.map((d) => `<li data-disruption="${esc(d.id)}" class="${d.active ? "" : "upcoming"}">
         <div class="row"><span class="callsign">⚠ ${esc(d.summary)}</span></div>
         <div class="row meta"><span>${esc(disruptionWhen(d))}${d.lines.length ? ` · ${esc(disruptionRoutes(d))}` : ""}</span></div></li>`).join("")
-    : `<li class="empty">${st.ok === false ? `Couldn't get disruptions: ${esc(st.error || "error")}` : st.ok ? "No disruptions near home" : "Loading…"}</li>`;
+    : `<li class="empty${st.ok === false ? " error" : ""}">${st.ok === false ? `Couldn't get disruptions: ${esc(st.error || "error")}` : st.ok ? "No disruptions near home" : "Loading…"}</li>`;
   if (selection.kind === "disruption") renderDetails();
 }
 document.getElementById("disruptions").addEventListener("click", (e) => {
@@ -1642,11 +1643,13 @@ function renderRoads(snapshot) {
   latestRoads = snapshot.items || [];
   const st = snapshot.status || {};
   document.getElementById("roads-count").textContent = latestRoads.length;
+  document.getElementById("roads-count-list").textContent = latestRoads.length;
+  liveLine("roads-live", st.ok ? "ok" : st.ok === false ? "err" : "", st.ok === false ? st.error || "error" : "National Highways");
   document.getElementById("road-closures").innerHTML = latestRoads.length
     ? latestRoads.map((r) => `<li data-road="${esc(r.id)}" class="${r.active ? "" : "upcoming"}">
         <div class="row"><span class="callsign"><span class="road-dot" style="background: ${roadColour(r)}"></span>${esc(r.summary)}</span></div>
         <div class="row meta"><span>${esc(roadWhen(r))}${r.kind === "unplanned" ? " · incident" : r.cause ? ` · ${esc(r.cause)}` : ""}</span></div></li>`).join("")
-    : `<li class="empty">${st.ok === false ? `Couldn't get closures: ${esc(st.error || "error")}` : st.ok ? "No closures near home" : "Loading…"}</li>`;
+    : `<li class="empty${st.ok === false ? " error" : ""}">${st.ok === false ? `Couldn't get closures: ${esc(st.error || "error")}` : st.ok ? "No closures near home" : "Loading…"}</li>`;
   drawRoads();
   if (selection.kind === "road") renderDetails();
 }
@@ -1715,7 +1718,7 @@ function renderRail(snapshot) {
     ? snapshot.operators.map((o) => `<li class="${o.good ? "good" : ""}"><div class="row">
         <span>${o.good ? "✓" : "⚠"} <b>${esc(o.name)}</b></span></div>
         ${o.good ? "" : `<div class="row meta"><span>${esc(o.status)}</span></div>`}</li>`).join("")
-    : `<li class="empty">${st.ok === false ? `Couldn't get disruptions: ${esc(st.error || "error")}` : st.ok ? "No train companies to show" : "Loading…"}</li>`;
+    : `<li class="empty${st.ok === false ? " error" : ""}">${st.ok === false ? `Couldn't get disruptions: ${esc(st.error || "error")}` : st.ok ? "No train companies to show" : "Loading…"}</li>`;
   const list = snapshot.incidents;
   document.getElementById("rail-count").textContent = list.length;
   document.getElementById("rail-incidents").innerHTML = list.length
@@ -1884,9 +1887,8 @@ function renderSpace(snapshot) {
   if (map.hasLayer(spaceLayer)) drawSpace();
   const now = serverNow();
   const st = snapshot.status || {};
-  document.getElementById("space-status").innerHTML =
-    `<span class="dot ${st.ok ? "ok" : st.ok === false ? "err" : ""}" title="${esc(st.ok === false ? st.error || "error"
-      : `Orbits from CelesTrak · ${snapshot.satellites} bright satellites`)}"></span>`;
+  liveLine("space-status", st.ok ? "ok" : st.ok === false ? "err" : "", st.ok === false ? st.error || "error"
+    : `Orbits from CelesTrak · ${snapshot.satellites} bright satellites`);
 
   document.getElementById("space-stations").innerHTML = snapshot.stations.length
     ? snapshot.stations.map((s) => {
@@ -1898,7 +1900,7 @@ function renderSpace(snapshot) {
             <span class="meta">${fmtAltKm(s.alt_km)} up</span></div>
           <div class="meta">${where}</div></li>`;
       }).join("")
-    : `<li class="empty">${st.ok === false ? `Couldn't get orbits: ${esc(st.error || "error")}` : "Loading orbits…"}</li>`;
+    : `<li class="empty${st.ok === false ? " error" : ""}">${st.ok === false ? `Couldn't get orbits: ${esc(st.error || "error")}` : "Loading orbits…"}</li>`;
 
   // Stations' visible passes, then the best few bright-satellite passes in the next 12 hours.
   const passes = snapshot.visible_passes;
@@ -1969,7 +1971,7 @@ function onSpaceAlert(p) {
 // ---------- rain radar (RainViewer): the last two hours, playable ----------
 // One tile layer per frame, all loaded, only the shown one visible, so playing doesn't flicker.
 
-const RADAR_LAYER_NAME = "🌧 Rain radar";
+const RADAR_LAYER_NAME = "Rain radar";
 const RADAR_OPACITY = 0.6;
 const radarLayer = L.layerGroup();
 map.createPane("radar").style.zIndex = 350; // above the map, below routes and markers
@@ -2172,8 +2174,9 @@ function renderShipTable(snapshot) {
   const feedText = Object.entries(st.feeds || {}).map(([name, f]) => `${SHIP_FEEDS[name] || name}: ${
     f.error ? f.error : f.ok ? `${f.messages} messages` : f.connected ? "listening, nothing heard yet" : "connecting"}`);
   const title = [`${st.shown ?? 0} shown of ${st.tracked ?? 0} vessels in range`, ...feedText].join("\n");
-  document.getElementById("ships-status").innerHTML =
-    `<span class="dot ${st.ok ? "ok" : st.ok === false ? "err" : ""}" title="${esc(title)}"></span>`;
+  const shipsDot = st.ok ? "ok" : st.ok === false ? "err" : "";
+  document.getElementById("ships-status").innerHTML = `<span class="dot ${shipsDot}" title="${esc(title)}"></span>`;
+  liveLine("ships-live", shipsDot, `${st.shown ?? 0} shown of ${st.tracked ?? 0} vessels in range · aisstream.io`);
   document.getElementById("ship-nearby").innerHTML = latestShips.length
     ? latestShips.slice(0, 300).map((s) => `<tr data-ship="${s.mmsi}">
         <td class="icon"><span class="ship-dot" style="background: ${SHIP_COLOURS[s.category] || SHIP_COLOURS.unknown}"></span></td>
@@ -2200,7 +2203,7 @@ function renderInterestingShips() {
           ${esc(shipName(s))}${shipBadge(s)}</span><span>${esc(shipStatus(s))}</span></div>
         <div class="row meta"><span>${esc(s.interest.level === "military" ? shipType(s) : s.interest.reason)}${shipDestination(s) ? ` · ${esc(shipDestination(s))}` : ""}</span>
           <span>${fmtDist(s.distance_km)} ${esc(s.direction || "")}</span></div></li>`).join("")
-      + (list.length > 10 ? `<li class="empty">and ${list.length - 10} more (see the Ships tab)</li>` : "")
+      + (list.length > 10 ? `<li class="empty">and ${list.length - 10} more (see the table below)</li>` : "")
     : '<li class="empty">Nothing unusual in range</li>';
 }
 
@@ -2375,25 +2378,12 @@ const KIND_GROUP = { aircraft: "aircraft", train: "trains", rail: "trains", bus:
 const groupOn = (key) => !document.body.classList.contains(`off-${key}`);
 const tabShown = (b) => !b.hidden && !(b.dataset.layer && !groupOn(b.dataset.layer));
 
-// If the open tab was switched off, open the first one still shown; hide the table drawer when none are.
+// If the open tab was switched off, open the first one still shown.
 function fixTabs() {
-  for (const group of ["drawer", "panel"]) {
-    const buttons = [...document.querySelectorAll(`[data-tabs="${group}"] button[data-tab]`)];
-    const active = buttons.find((b) => b.classList.contains("active"));
-    const first = buttons.find(tabShown);
-    if (active && !tabShown(active) && first) showTab(group, first.dataset.tab);
-    if (group === "drawer") {
-      if (drawer.classList.contains("no-tabs") === !first) continue;
-      drawer.classList.toggle("no-tabs", !first);
-      refreshMapSize();
-    }
-  }
-}
-
-// The Today counts belong to aircraft and ships; with both switched off there's nothing to show.
-function fixToday() {
-  const tiles = [...document.querySelectorAll("#stats > div")];
-  document.getElementById("today-group").hidden = tiles.length > 0 && !tiles.some((t) => groupOn(t.dataset.layer));
+  const buttons = [...document.querySelectorAll('[data-tabs="panel"] button[data-tab]')];
+  const active = buttons.find((b) => b.classList.contains("active"));
+  const first = buttons.find(tabShown);
+  if (active && !tabShown(active) && first) showTab("panel", first.dataset.tab);
 }
 
 function setGroup(key, on, save = true) {
@@ -2409,7 +2399,6 @@ function setGroup(key, on, save = true) {
   if (box) box.checked = on;
   if (!on && KIND_GROUP[selection.kind] === key) deselect();
   fixTabs();
-  fixToday();
   if (save) {
     // Which groups this viewer switched off (a per-browser convenience).
     remember("hiddenGroups", JSON.stringify(shownGroups.filter((x) => !groupOn(x.key)).map((x) => x.key)));
@@ -2417,12 +2406,12 @@ function setGroup(key, on, save = true) {
 }
 
 function addLayerMenu(withTrains, withBuses, withRoads, withShips, withSpace) {
-  shownGroups.push({ key: "aircraft", label: "✈ Aircraft", layers: [aircraftLayer, airportLayer] });
-  if (withTrains) shownGroups.push({ key: "trains", label: "🚆 Trains", layers: [trainLayer, railLayer] });
+  shownGroups.push({ key: "aircraft", label: "Aircraft", layers: [aircraftLayer, airportLayer] });
+  if (withTrains) shownGroups.push({ key: "trains", label: "Trains", layers: [trainLayer, railLayer] });
   if (withBuses) shownGroups.push({ key: "buses", label: BUS_LAYER_NAME, layers: [busLayer] });
-  if (withRoads) shownGroups.push({ key: "roads", label: "🚧 Roads", layers: [roadLayer] });
-  if (withShips) shownGroups.push({ key: "ships", label: "🚢 Ships", layers: [shipLayer] });
-  if (withSpace) shownGroups.push({ key: "space", label: "🛰 Space", layers: [spaceLayer] });
+  if (withRoads) shownGroups.push({ key: "roads", label: "Roads", layers: [roadLayer] });
+  if (withShips) shownGroups.push({ key: "ships", label: "Ships", layers: [shipLayer] });
+  if (withSpace) shownGroups.push({ key: "space", label: "Space", layers: [spaceLayer] });
   shownGroups.push({ key: "radar", label: RADAR_LAYER_NAME, layers: [radarLayer] });
 
   const list = document.getElementById("layers-list");
@@ -2474,22 +2463,20 @@ async function init() {
   if (cfg.buses?.enabled) {
     busMinZoom = cfg.buses.min_zoom;
     document.querySelector('[data-tab="buses-tab"]').hidden = false;
-    document.getElementById("buses-group").hidden = false;
   }
-  if (cfg.roads?.enabled) document.getElementById("roads-group").hidden = false;
-  if (cfg.rail?.enabled) document.getElementById("rail-group").hidden = false;
+  if (cfg.roads?.enabled) document.querySelector('[data-tab="roads-tab"]').hidden = false;
+  if (cfg.rail?.enabled) document.querySelectorAll(".rail-section").forEach((el) => (el.hidden = false));
   if (cfg.ships?.enabled) {
     document.querySelector('[data-tab="ships-tab"]').hidden = false;
-    document.getElementById("ships-group").hidden = false;
     // The live feed sends ships every few seconds; don't wait for it.
     getJSON("/api/ships").then(renderShips).catch(console.warn);
   }
-  if (cfg.space?.enabled) document.getElementById("space-group").hidden = false;
+  if (cfg.space?.enabled) document.querySelector('[data-tab="space-tab"]').hidden = false;
   addLayerMenu(cfg.trains, cfg.buses?.enabled, cfg.roads?.enabled, cfg.ships?.enabled, cfg.space?.enabled);
   renderBuses();
   if (cfg.trains && cfg.passing_window?.enabled) {
     passing = { minutes: cfg.passing_window.minutes };
-    document.getElementById("trains-group").hidden = false;
+    document.getElementById("passing-section").hidden = false;
   }
   L.marker(home, { title: cfg.home.name }).addTo(map).bindTooltip(esc(cfg.home.name));
   L.circle(home, { radius: cfg.alert_radius_km * 1000, color: "#dc2626", weight: 1, fillOpacity: 0.05 }).addTo(map);
@@ -2500,6 +2487,7 @@ async function init() {
   }
 
   if (!cfg.trains) restoreTabs();
+  showTab("panel", document.querySelector('[data-tabs="panel"] button.active').dataset.tab);
   loadAirports().catch(console.warn);
   if (cfg.trains) loadRailways();
   loadWeather();

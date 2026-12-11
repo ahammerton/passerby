@@ -37,7 +37,7 @@ html, body {
 }
 
 /* ---------- map page layout ----------
-   top bar / [ map over a resizable table drawer | tabbed side panel ] */
+   top bar / [ map | side panel: a rail of tabs, one per kind of thing ] */
 body.tracker { display: flex; flex-direction: column; overflow: hidden; }
 
 #topbar {
@@ -66,51 +66,19 @@ body.tracker { display: flex; flex-direction: column; overflow: hidden; }
 .layers-list input { accent-color: var(--accent); margin: 0; }
 body.off-aircraft [data-layer="aircraft"], body.off-trains [data-layer="trains"], body.off-buses [data-layer="buses"],
 body.off-roads [data-layer="roads"], body.off-ships [data-layer="ships"] { display: none !important; }
-#drawer.no-tabs { display: none; }
-#topbar #sources { flex: 1; }
-#topbar .settings-link { margin-left: auto; }
 
 #main { flex: 1; display: flex; min-height: 0; }
 #map-column { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 #map { flex: 1; min-height: 120px; }
 
-#panel {
-  width: 340px; display: flex; flex-direction: column; overflow-y: auto;
-  background: var(--panel); border-left: 1px solid var(--border);
-}
-#panel .tabs { position: sticky; top: 0; z-index: 1; }
+/* Side panel: a rail of tabs (one per kind of thing), then the open tab. */
+#panel { width: 460px; display: flex; background: var(--panel); border-left: 1px solid var(--border); }
+.panel-body { flex: 1; min-width: 0; overflow-y: auto; }
 
 h1 { margin: 0 0 6px; font-size: 18px; }
 .app-version { font-size: 11px; font-weight: 400; color: var(--muted); }
 
-/* Tabs (side panel and drawer). */
-.tabs {
-  display: flex; align-items: center; gap: 2px; padding: 0 8px;
-  background: var(--panel); border-bottom: 1px solid var(--border);
-}
-.tabs > button {
-  font: inherit; font-size: 13px; padding: 9px 12px; border: none; background: none; color: var(--muted);
-  border-bottom: 2px solid transparent; cursor: pointer; white-space: nowrap;
-}
-.tabs > button.active { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
-.tabs > button:hover { color: var(--text); }
-.tabs .spacer { flex: 1; }
-.tabs input[type="search"] {
-  font: inherit; font-size: 12px; padding: 4px 8px; width: 150px; margin: 4px;
-  border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text);
-}
 .icon-button { font-size: 14px !important; padding: 6px 10px !important; }
-
-/* The drawer of tables under the map. */
-#drawer {
-  height: var(--drawer-height, 240px); display: flex; flex-direction: column; padding: 0;
-  background: var(--panel); border-top: 1px solid var(--border); position: relative;
-}
-#drawer.collapsed { height: auto; }
-#drawer.collapsed .drawer-body { display: none; }
-#drawer-handle { position: absolute; top: -4px; left: 0; right: 0; height: 8px; cursor: ns-resize; z-index: 2; }
-#drawer.collapsed #drawer-handle { display: none; }
-.drawer-body { flex: 1; overflow: auto; }
 
 table.grid { width: 100%; border-collapse: collapse; font-size: 13px; }
 table.grid th {
@@ -140,6 +108,7 @@ h2 {
 }
 
 section { padding: 12px 16px; border-bottom: 1px solid var(--border); }
+.tab-panel section:last-child { border-bottom: none; }
 
 .count {
   display: inline-block;
@@ -267,26 +236,13 @@ h3 { margin: 12px 0 4px; font-size: 13px; }
   .sv-side { border-left: none; border-top: 1px solid var(--border); }
 }
 
-/* Group headings in the side panel ("✈ Aircraft", "🚆 Trains", ...); click to fold a group away. */
-.group-head {
-  display: flex; align-items: center; width: 100%; margin: 0; cursor: pointer; text-align: left; font: inherit;
-  padding: 7px 16px; font-size: 12px; font-weight: 700; letter-spacing: 0.03em; color: var(--text);
-  background: var(--bg); border: none; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
-}
-.group-head::after { content: "▾"; margin-left: auto; color: var(--muted); font-size: 11px; }
-.group-head:hover::after { color: var(--text); }
-.group.collapsed > .group-head::after { content: "▸"; }
-.group.collapsed > :not(.group-head) { display: none; }
-.group.collapsed > .group-head { border-bottom: none; }
-#now-tab > .group:first-child > .group-head { border-top: none; }
-#now-tab > .group:last-child.collapsed > .group-head { border-bottom: 1px solid var(--border); }
-
 /* The whole side panel can be hidden, leaving a strip to bring it back. */
 #main.panel-hidden #panel { display: none; }
 #panel-show {
-  width: 22px; padding: 0; border: none; border-left: 1px solid var(--border); cursor: pointer;
-  background: var(--panel); color: var(--muted); font-size: 12px;
+  width: 28px; padding: 0; border: none; border-left: 1px solid var(--border); cursor: pointer;
+  background: var(--panel); color: var(--muted); display: flex; align-items: center; justify-content: center;
 }
+#panel-show[hidden] { display: none; }
 #panel-show:hover { color: var(--text); background: var(--bg); }
 
 /* "Passing home" (Now tab). */
@@ -320,9 +276,7 @@ h3 { margin: 12px 0 4px; font-size: 13px; }
 .cat-IFR { background: #dc2626; }
 .cat-LIFR { background: #a21caf; }
 
-.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(60px, 1fr)); gap: 8px; text-align: center; }
-.stats b { display: block; font-size: 20px; }
-.stats span { font-size: 11px; color: var(--muted); }
+
 
 .plane svg { filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.6)); }
 
@@ -334,8 +288,12 @@ h3 { margin: 12px 0 4px; font-size: 13px; }
 
 /* Details of the selected aircraft, train or bus, at the top of the side panel. */
 #details { border-bottom: 2px solid var(--accent); }
-.details-head { border-top: none; }
-.details-head::after { content: "✕"; }
+.details-head {
+  display: flex; align-items: center; width: 100%; margin: 0; cursor: pointer; text-align: left; font: inherit;
+  padding: 10px 16px; font-size: 13px; font-weight: 600; color: var(--text); background: var(--bg); border: none;
+}
+.details-head::after { content: "✕"; margin-left: auto; color: var(--muted); }
+.details-head:hover::after { color: var(--text); }
 .details-body { padding: 10px 16px 12px; }
 .details-body table { margin: 6px 0; }
 .details-body a { color: var(--accent); }
@@ -387,14 +345,10 @@ h3 { margin: 12px 0 4px; font-size: 13px; }
 @media (max-width: 760px) {
   body.tracker { overflow: auto; }
   #main { flex-direction: column; }
-  #map-column { height: 70vh; flex: none; }
-  #panel { width: 100%; border-left: none; border-top: 1px solid var(--border); overflow: visible; }
-  #panel-show { width: 100%; height: 28px; border-left: none; border-top: 1px solid var(--border); }
-  #topbar #sources { display: none; }
-  .tabs input[type="search"] { width: 100px; }
-  /* Narrow screens: tighter tabs, and the filter drops to its own row if they don't fit. */
-  .tabs[data-tabs="drawer"] { flex-wrap: wrap; }
-  .tabs > button { padding: 9px 8px; }
+  #map-column { height: 55vh; flex: none; }
+  #panel { width: 100%; flex-direction: column; border-left: none; border-top: 1px solid var(--border); }
+  .panel-body { overflow: visible; }
+  #panel-show { width: 100%; height: 32px; border-left: none; border-top: 1px solid var(--border); }
 }
 
 /* ---------- settings page ---------- */
@@ -551,7 +505,6 @@ img.logo { display: inline-block; vertical-align: middle; object-fit: contain; m
 .history-link { display: flex; color: var(--muted); text-decoration: none; }
 .history-link:hover { color: var(--text); }
 #topbar .history-link { margin-left: auto; }
-#topbar .history-link + .settings-link { margin-left: 0; }
 @media (max-width: 760px) {
   .periods { margin-left: 0; width: 100%; }
   .periods button { flex: 1; padding: 6px 4px; }
@@ -574,3 +527,79 @@ img.logo { display: inline-block; vertical-align: middle; object-fit: contain; m
 .details-sub { font-size: 12px; margin: 12px 0 4px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
 .list.compact li { padding: 4px 6px; cursor: default; }
 .list.compact li.visible-pass .row span:first-child { font-weight: 600; }
+
+/* ---------- main page: icons, rail, tab headers ---------- */
+svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round;
+  stroke-linejoin: round; flex: none; }
+#topbar .menu-button { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px;
+  padding: 0; color: var(--text); text-decoration: none; }
+#topbar .home-button { margin: 0 -6px 0 -12px; }
+
+.rail {
+  display: flex; flex-direction: column; gap: 2px; width: 76px; flex: none; padding: 8px 6px; overflow-y: auto;
+  background: var(--panel); border-right: 1px solid var(--border);
+}
+.rail > button {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 2px;
+  font: inherit; font-size: 12px; color: var(--muted); background: none; border: none; border-radius: 10px; cursor: pointer;
+}
+.rail > button[hidden] { display: none; }
+.rail > button:hover { background: var(--bg); color: var(--text); }
+.rail > button.active { background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); font-weight: 600; }
+.rail-count { font-weight: 600; color: var(--text); }
+.rail > button.active .rail-count { color: var(--accent); }
+/* A feed's health is the small dot in the tab's corner. */
+.rail-status { position: absolute; top: 6px; right: 12px; line-height: 0; }
+.rail-status .dot { margin: 0; width: 7px; height: 7px; }
+.rail-status .dot.ok { display: none; }
+.rail .spacer { flex: 1; }
+.rail-hide { color: var(--muted) !important; }
+
+.type-head { padding: 16px 16px 12px; border-bottom: 1px solid var(--border); }
+.type-head h2 { margin: 0; font-size: 20px; font-weight: 700; text-transform: none; letter-spacing: -0.01em; color: var(--text); }
+.type-head .meta { margin: 2px 0 0; font-size: 13px; }
+.type-head #sources { margin-top: 4px; }
+.type-head .toggle { display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; font-size: 13px; color: var(--muted); cursor: pointer; }
+.type-head .toggle input { accent-color: var(--accent); margin: 0; }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+.stats:empty { display: none; }
+.stats div { display: flex; flex-direction: column; }
+.stats b { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
+.stats span { font-size: 12px; color: var(--muted); }
+
+.tab-panel h3 { display: flex; align-items: baseline; gap: 8px; margin: 0 0 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.tab-panel h3 .count { background: none; padding: 0; min-width: 0; color: var(--text); }
+section.nothing { display: none; }
+.quiet { margin: 0; padding: 24px 16px; color: var(--muted); }
+
+.table-section { padding: 12px 0 0; }
+.table-section h3, .table-section .table-credit { padding: 0 16px; }
+.table-filter {
+  display: block; width: calc(100% - 32px); margin: 0 16px 8px; padding: 7px 10px; font: inherit; font-size: 14px;
+  border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text);
+}
+.table-scroll { overflow-x: auto; }
+table.grid th { text-transform: none; letter-spacing: 0; font-size: 12px; }
+table.grid { font-variant-numeric: tabular-nums; }
+
+/* List items: name and detail on the left, the number that matters on the right. */
+.list li { padding: 8px; }
+.list .row + .row { margin-top: 1px; }
+.list .callsign { font-weight: 600; }
+.list .row.meta { font-size: 12px; }
+.list .row > span:last-child { font-variant-numeric: tabular-nums; }
+
+/* The open tab's markers stay bright; the other kinds fade back so they don't compete. */
+#map[data-focus]:not([data-focus="aircraft"]) .leaflet-marker-icon.plane:not(.selected),
+#map[data-focus]:not([data-focus="trains"]) .leaflet-marker-icon.train:not(.selected),
+#map[data-focus]:not([data-focus="buses"]) .leaflet-marker-icon.bus:not(.selected),
+#map[data-focus]:not([data-focus="ships"]) .leaflet-marker-icon.ship:not(.selected),
+#map[data-focus]:not([data-focus="space"]) .leaflet-marker-icon.station:not(.selected) { opacity: 0.35; }
+
+/* Phones: the rail becomes a row of tabs that stays at the top while the panel scrolls. */
+@media (max-width: 760px) {
+  .rail { flex-direction: row; width: auto; overflow-x: auto; border-right: none; border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 1000; }
+  .rail > button[data-tab] { flex: none; min-width: 68px; }
+  .rail .spacer, .rail .rail-hide { display: none; }
+}
