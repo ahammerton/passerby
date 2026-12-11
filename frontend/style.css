@@ -48,7 +48,9 @@ body.tracker { display: flex; flex-direction: column; overflow: hidden; }
 
 /* ☰ What to show: a menu of groups (aircraft, trains…). Switching one off hides it on the map
    and in the tables and side panel (elements marked data-layer). */
-.layers-menu { position: relative; margin-right: -6px; }
+.layers-menu { position: relative; }
+/* ⌂ sits right beside ☰, closer than the bar's usual gap. */
+.home-button { display: inline-flex; align-items: center; justify-content: center; margin: 0 -6px 0 -12px; }
 .menu-button {
   font-size: 18px; line-height: 1; padding: 4px 8px; border-radius: 6px; cursor: pointer;
   background: none; color: var(--text); border: 1px solid transparent;
@@ -211,7 +213,6 @@ h3 { margin: 12px 0 4px; font-size: 13px; }
   font-size: 12px; }
 .board-messages p { margin: 0 0 4px; }
 .board-messages p:last-child { margin: 0; }
-.home-control a { display: flex; align-items: center; justify-content: center; }
 .radar-control { display: flex; align-items: center; gap: 6px; padding: 2px 8px 2px 2px; background: var(--panel); color: var(--text); font-size: 12px; }
 .radar-control button { border: none; background: none; color: var(--text); cursor: pointer; font-size: 13px; width: 26px; height: 26px; }
 .bus-selected .leaflet-marker-icon.bus { opacity: 0.35 !important; transition: opacity 0.2s; }
@@ -466,7 +467,7 @@ code { font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25) !important;
 }
 /* :focus is listed because Leaflet paints focused buttons #f4f4f4, and a clicked button keeps
-   focus, so the home button stayed near-white after a click. Keyboard users get a ring instead. */
+   focus, so a clicked button stayed near-white. Keyboard users get a ring instead. */
 .leaflet-bar a, .leaflet-bar a:hover, .leaflet-bar a:focus {
   background: var(--panel); color: var(--text); border-bottom-color: var(--border);
 }
