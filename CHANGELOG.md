@@ -6,6 +6,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-11
+
 ### Changed
 
 - **Tabs in the top bar.** The tab for each kind of thing moved from the side panel's edge into the

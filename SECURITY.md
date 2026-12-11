@@ -6,7 +6,7 @@ Security fixes are made for the latest release only. Please check that a problem
 
 | Version | Supported |
 |---|---|
-| 0.5.x | ✅ |
+| 0.6.x | ✅ |
 
 ## Reporting a vulnerability
 
