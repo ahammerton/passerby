@@ -654,6 +654,7 @@ def config():
         "space": {"enabled": tracker().space is not None},
         "units": {"distance": s.distance_unit, "altitude": s.altitude_unit, "speed": s.speed_unit},
         "aircraft_colours": s.aircraft_colours,
+        "alert_style": s.alert_style,
         "version": __version__,
     }
 
