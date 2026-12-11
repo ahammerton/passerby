@@ -465,10 +465,13 @@ code { font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
   border: 1px solid var(--border) !important; border-radius: 8px !important;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25) !important;
 }
-.leaflet-bar a, .leaflet-bar a:hover {
+/* :focus is listed because Leaflet paints focused buttons #f4f4f4, and a clicked button keeps
+   focus, so the home button stayed near-white after a click. Keyboard users get a ring instead. */
+.leaflet-bar a, .leaflet-bar a:hover, .leaflet-bar a:focus {
   background: var(--panel); color: var(--text); border-bottom-color: var(--border);
 }
 .leaflet-bar a:hover { background: var(--border); }
+.leaflet-bar a:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .leaflet-bar a.leaflet-disabled { background: var(--panel); color: var(--muted); }
 
 /* Buses: 🚌, the route number and a small arrow showing which way it's heading. */
