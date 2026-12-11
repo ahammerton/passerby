@@ -21,20 +21,22 @@ train is about to pass, and keeps a history of what it has seen.
   (or everything, if you prefer). Military aircraft are olive green, and aircraft not yet identified are
   see-through. Hovering over one shows its flight number, airline, origin → destination (airports and
   cities) and aircraft model.
-- **Layout:** the map fills the window, with a side panel beside it. Down the panel's edge is a rail
-  of tabs, one for each kind of thing: **Aircraft**, **Trains**, **Buses**, **Ships**, **Space**,
-  **Roads** and **Weather** (only the ones you've turned on are shown). Each tab has a header with its
-  feed's status and today's counts, then what's happening now (overhead, passing home, near home…),
-  then its full table with a filter box. Sections with nothing in them are left out.
-  The open tab's markers stay bright on the map while the others fade back. ▸ at the foot of the rail
-  hides the panel (◂ at the edge brings it back); the open tab and a hidden panel are remembered.
-  On a phone the panel sits under the map and the tabs run across its top.
+- **Layout:** the map fills the window. The top bar has a tab for each kind of thing, with how many
+  are about: **Aircraft**, **Trains**, **Buses**, **Ships**, **Space**, **Roads** and **Weather**
+  (only the ones you've turned on are shown; in a narrow window they keep just their icons).
+  A tab opens a side panel beside the map, with a header showing its feed's status and today's
+  counts, then what's happening now (overhead, passing home, near home…), then its full table with a
+  filter box. Sections with nothing in them are left out. The open tab's markers stay bright on the
+  map while the others fade back; click the open tab again to close the panel and show every kind
+  at full strength. Both are remembered. On a phone the tabs get a row of their own and the panel
+  sits under the map.
   Clicking an aircraft, train or bus (on the map, in a list or in a table) opens its tab, centres the
   map on it and shows its details at the top of the panel; ✕, Esc or clicking anywhere else clears it.
   The ⌂ button beside ☰ fits the train radius around home into the map.
   Between updates, planes keep moving smoothly along their last known heading and speed (following
   their turn, if they're turning), then ease onto each new position.
-- **Overhead alerts**: an in-page toast, plus a browser notification when served over HTTPS
+- **Overhead alerts**: shown along the bottom of the map, as pop-ups or as a line of scrolling text
+  (Settings → General → Alerts on the map), plus a browser notification when served over HTTPS
 - **Interesting aircraft**, listed under "Interesting now" and marked on the map:
   - 🚨 **emergencies:** squawk 7500 (hijack), 7600 (radio failure) or 7700. Pulsing red ring, and an alert straight away.
   - ✨ **notable types:** Beluga, Dreamlifter, An-124, B-52, AWACS, Spitfire, Lancaster, airships and more. Gold ring and an alert.

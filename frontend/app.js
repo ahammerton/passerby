@@ -436,12 +436,49 @@ function renderSources(sources) {
   }).join("");
 }
 
+// Alerts show along the bottom of the map, as pop-ups or as scrolling text (Settings → Alerts).
+let alertStyle = "popup";
+
 function toast(text, kind = "") {
+  if (alertStyle === "ticker") return tick(text, kind);
   const el = document.createElement("div");
   el.className = `toast ${kind}`.trim();
   el.textContent = text;
   document.getElementById("toasts").append(el);
   setTimeout(() => el.remove(), 6000);
+}
+
+// Scrolling text: one alert at a time crosses the bottom of the map twice, then the next one.
+const tickerQueue = [];
+let tickerBusy = false;
+const TICKER_SPEED = 90; // pixels a second: readable without waiting long
+
+function tick(text, kind) {
+  tickerQueue.push({ text, kind });
+  if (!tickerBusy) nextTick();
+}
+
+async function nextTick() {
+  const box = document.getElementById("ticker");
+  const column = document.getElementById("map-column");
+  const item = tickerQueue.shift();
+  tickerBusy = !!item;
+  box.hidden = !item;
+  column.classList.toggle("ticker-on", !!item);
+  if (!item) return;
+  box.className = `ticker ${item.kind}`.trim();
+  const line = box.querySelector(".ticker-text");
+  line.textContent = item.text;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    // No scrolling for people who'd rather not have motion: the alert sits still for a while.
+    line.style.transform = "none";
+    await new Promise((r) => setTimeout(r, 8000));
+  } else {
+    const from = box.clientWidth, to = -line.offsetWidth;
+    await line.animate([{ transform: `translateX(${from}px)` }, { transform: `translateX(${to}px)` }],
+      { duration: ((from - to) / TICKER_SPEED) * 1000, iterations: 2 }).finished.catch(() => {});
+  }
+  nextTick();
 }
 
 function onAlert(a) {
@@ -485,18 +522,21 @@ for (const id of ["overhead", "interesting", "aircraft"]) {
 const remember = (key, value) => { try { localStorage.setItem(key, value); } catch {} };
 const recall = (key) => { try { return localStorage.getItem(key); } catch { return null; } };
 
+// The side panel is closed when no tab is open: every kind is then shown at full strength.
+const panelClosed = () => document.body.classList.contains("panel-closed");
+
 function showTab(group, id) {
   const nav = document.querySelector(`[data-tabs="${group}"]`);
   for (const b of nav.querySelectorAll("button[data-tab]")) {
     const on = b.dataset.tab === id;
     b.classList.toggle("active", on);
-    b.setAttribute("aria-selected", String(on));
+    b.setAttribute("aria-selected", String(on && !panelClosed()));
     document.getElementById(b.dataset.tab).hidden = !on;
   }
   remember(`tab-${group}`, id);
   // The open tab's markers stay bright and the rest fade back (weather has none of its own).
   const kind = nav.querySelector(`[data-tab="${id}"]`)?.dataset.layer;
-  if (kind) map.getContainer().dataset.focus = kind;
+  if (kind && !panelClosed()) map.getContainer().dataset.focus = kind;
   else delete map.getContainer().dataset.focus;
   tidyPanel();
 }
@@ -504,7 +544,11 @@ function showTab(group, id) {
 for (const nav of document.querySelectorAll("[data-tabs]")) {
   nav.addEventListener("click", (e) => {
     const b = e.target.closest("button[data-tab]");
-    if (b) showTab(nav.dataset.tabs, b.dataset.tab);
+    if (!b) return;
+    // Clicking the open tab again closes the panel; any tab opens it.
+    if (b.classList.contains("active") && !panelClosed()) return setPanelHidden(true);
+    showTab(nav.dataset.tabs, b.dataset.tab);
+    if (panelClosed()) setPanelHidden(false);
   });
   // Arrow keys move between tabs, as in any tab list.
   nav.addEventListener("keydown", (e) => {
@@ -549,14 +593,23 @@ const refreshMapSize = () => {
 
 // Side panel: hide it all, leaving a strip to bring it back. Remembered.
 function setPanelHidden(hidden) {
-  document.getElementById("main").classList.toggle("panel-hidden", hidden);
-  document.getElementById("panel-show").hidden = !hidden;
+  document.body.classList.toggle("panel-closed", hidden);
   remember("panel-hidden", hidden ? "1" : "");
+  // Re-applies the open tab's map focus and selected state, or clears them while closed.
+  const open = document.querySelector('[data-tabs="panel"] button.active');
+  if (open) showTab("panel", open.dataset.tab);
   refreshMapSize();
 }
-document.getElementById("panel-hide").addEventListener("click", () => setPanelHidden(true));
-document.getElementById("panel-show").addEventListener("click", () => setPanelHidden(false));
 if (recall("panel-hidden")) setPanelHidden(true);
+
+// The top-bar tabs drop their names when they'd otherwise not fit (narrow windows, many kinds on).
+const typeTabs = document.querySelector('[data-tabs="panel"]');
+function fitTypeTabs() {
+  typeTabs.classList.remove("compact");
+  typeTabs.classList.toggle("compact", typeTabs.scrollWidth > typeTabs.clientWidth + 1);
+}
+new ResizeObserver(fitTypeTabs).observe(document.getElementById("topbar"));
+new MutationObserver(fitTypeTabs).observe(typeTabs, { subtree: true, attributes: true, attributeFilter: ["hidden"] });
 
 // A status line under a tab's title: a coloured dot and what the feed is doing.
 function liveLine(id, cls, text) {
@@ -591,9 +644,9 @@ function select(kind, id) {
   Object.assign(selection, { kind, id });
   const item = selectedItem();
   if (!item) return deselect();
-  if (document.getElementById("main").classList.contains("panel-hidden")) setPanelHidden(false);
   const tab = document.querySelector(`[data-tabs="panel"] [data-tab="${KIND_GROUP[kind]}-tab"]`);
   if (tab && tabShown(tab) && !tab.classList.contains("active")) showTab("panel", tab.dataset.tab);
+  if (panelClosed()) setPanelHidden(false);
   if (kind === "aircraft") {
     map.setView(markers.get(id)?.getLatLng() || [item.lat, item.lon], Math.max(map.getZoom(), SELECT_ZOOM.aircraft));
     loadPhoto(id);
@@ -2439,6 +2492,7 @@ async function init() {
   if (cfg.version) document.getElementById("app-version").textContent = `v${cfg.version}`;
   units = cfg.units || units;
   aircraftColours = cfg.aircraft_colours || aircraftColours;
+  alertStyle = cfg.alert_style || alertStyle;
   photosEnabled = cfg.photos;
   const home = [cfg.home.lat, cfg.home.lon];
   homeLatLng = home;

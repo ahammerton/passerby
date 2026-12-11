@@ -37,7 +37,7 @@ html, body {
 }
 
 /* ---------- map page layout ----------
-   top bar / [ map | side panel: a rail of tabs, one per kind of thing ] */
+   top bar with a tab per kind of thing / [ map | side panel: the open tab ] */
 body.tracker { display: flex; flex-direction: column; overflow: hidden; }
 
 #topbar {
@@ -68,10 +68,10 @@ body.off-aircraft [data-layer="aircraft"], body.off-trains [data-layer="trains"]
 body.off-roads [data-layer="roads"], body.off-ships [data-layer="ships"] { display: none !important; }
 
 #main { flex: 1; display: flex; min-height: 0; }
-#map-column { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+#map-column { position: relative; flex: 1; display: flex; flex-direction: column; min-width: 0; }
 #map { flex: 1; min-height: 120px; }
 
-/* Side panel: a rail of tabs (one per kind of thing), then the open tab. */
+/* Side panel: the open tab. */
 #panel { width: 460px; display: flex; background: var(--panel); border-left: 1px solid var(--border); }
 .panel-body { flex: 1; min-width: 0; overflow-y: auto; }
 
@@ -236,14 +236,8 @@ h3 { margin: 12px 0 4px; font-size: 13px; }
   .sv-side { border-left: none; border-top: 1px solid var(--border); }
 }
 
-/* The whole side panel can be hidden, leaving a strip to bring it back. */
-#main.panel-hidden #panel { display: none; }
-#panel-show {
-  width: 28px; padding: 0; border: none; border-left: 1px solid var(--border); cursor: pointer;
-  background: var(--panel); color: var(--muted); display: flex; align-items: center; justify-content: center;
-}
-#panel-show[hidden] { display: none; }
-#panel-show:hover { color: var(--text); background: var(--bg); }
+/* No tab open: the map has the whole width. */
+body.panel-closed #panel { display: none; }
 
 /* "Passing home" (Now tab). */
 .pw-next, .pw-empty { color: var(--muted); font-weight: 400; font-size: 11px; }
@@ -307,18 +301,33 @@ h3 { margin: 12px 0 4px; font-size: 13px; }
 .ship-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, 0.5); }
 .train.selected .train-badge { box-shadow: 0 0 0 2px #fff, 0 0 8px 3px var(--accent); }
 
-#toasts { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 1000; display: grid; gap: 8px; }
+/* Alerts along the bottom of the map: pop-ups stacked above the map's bottom controls... */
+#toasts {
+  position: absolute; bottom: 56px; left: 50%; transform: translateX(-50%); z-index: 1000;
+  display: grid; justify-items: center; gap: 8px; width: max-content; max-width: min(560px, calc(100% - 32px));
+  pointer-events: none;
+}
 .toast {
   padding: 10px 14px;
   border-radius: 8px;
   background: var(--alert);
   color: #fff;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
-  animation: fade 6s forwards;
+  animation: rise 0.25s ease-out, fade 6s forwards;
 }
+@keyframes rise { from { transform: translateY(12px); } }
 @keyframes fade { 0%, 85% { opacity: 1; } 100% { opacity: 0; } }
-.toast.interesting { background: #b45309; }
-.toast.emergency { font-weight: 600; }
+.toast.interesting, .ticker.interesting { background: #b45309; }
+.toast.emergency, .ticker.emergency { font-weight: 600; }
+/* ...or a line of scrolling text across it, with the map's own controls moved up out of its way. */
+.ticker {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 1000; height: 34px; overflow: hidden;
+  display: flex; align-items: center; background: var(--alert); color: #fff; font-size: 14px; font-weight: 500;
+  box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.2);
+}
+.ticker[hidden] { display: none; }
+.ticker-text { white-space: nowrap; padding: 0 16px; will-change: transform; }
+#map-column.ticker-on .leaflet-bottom { bottom: 34px; }
 
 /* Interesting aircraft: badges, map rings and the side-panel list. */
 .badge-int { font-size: 10px; font-weight: 700; padding: 0 4px; border-radius: 3px; color: #fff; vertical-align: middle; white-space: nowrap; }
@@ -348,7 +357,7 @@ h3 { margin: 12px 0 4px; font-size: 13px; }
   #map-column { height: 55vh; flex: none; }
   #panel { width: 100%; flex-direction: column; border-left: none; border-top: 1px solid var(--border); }
   .panel-body { overflow: visible; }
-  #panel-show { width: 100%; height: 32px; border-left: none; border-top: 1px solid var(--border); }
+  body.panel-closed #map-column { height: auto; flex: 1; min-height: 55vh; }
 }
 
 /* ---------- settings page ---------- */
@@ -535,25 +544,29 @@ svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-widt
   padding: 0; color: var(--text); text-decoration: none; }
 #topbar .home-button { margin: 0 -6px 0 -12px; }
 
-.rail {
-  display: flex; flex-direction: column; gap: 2px; width: 76px; flex: none; padding: 8px 6px; overflow-y: auto;
-  background: var(--panel); border-right: 1px solid var(--border);
+/* A tab per kind of thing in the top bar: icon, name and how many are about. */
+.type-tabs { display: flex; gap: 2px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.type-tabs::-webkit-scrollbar { display: none; }
+.type-tabs > button {
+  position: relative; display: inline-flex; align-items: center; gap: 6px; flex: none; height: 36px; padding: 0 10px;
+  font: inherit; font-size: 14px; color: var(--muted); background: none; border: none; border-radius: 8px;
+  cursor: pointer; white-space: nowrap;
 }
-.rail > button {
-  position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 2px;
-  font: inherit; font-size: 12px; color: var(--muted); background: none; border: none; border-radius: 10px; cursor: pointer;
+.type-tabs > button[hidden] { display: none; }
+.type-tabs > button:hover { background: var(--bg); color: var(--text); }
+.type-tabs > button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.type-tabs > button svg.i { width: 18px; height: 18px; }
+/* The open tab; with the panel closed none is. */
+body:not(.panel-closed) .type-tabs > button.active { background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); font-weight: 600; }
+.tab-count {
+  min-width: 20px; padding: 1px 6px; border-radius: 10px; font-size: 12px; font-weight: 600; text-align: center;
+  font-variant-numeric: tabular-nums; color: var(--text); background: var(--bg);
 }
-.rail > button[hidden] { display: none; }
-.rail > button:hover { background: var(--bg); color: var(--text); }
-.rail > button.active { background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); font-weight: 600; }
-.rail-count { font-weight: 600; color: var(--text); }
-.rail > button.active .rail-count { color: var(--accent); }
+body:not(.panel-closed) .type-tabs > button.active .tab-count { color: var(--accent); background: var(--panel); }
 /* A feed's health is the small dot in the tab's corner. */
-.rail-status { position: absolute; top: 6px; right: 12px; line-height: 0; }
-.rail-status .dot { margin: 0; width: 7px; height: 7px; }
-.rail-status .dot.ok { display: none; }
-.rail .spacer { flex: 1; }
-.rail-hide { color: var(--muted) !important; }
+.tab-status { position: absolute; top: 4px; left: 22px; line-height: 0; }
+.tab-status .dot { margin: 0; width: 7px; height: 7px; }
+.tab-status .dot.ok { display: none; }
 
 .type-head { padding: 16px 16px 12px; border-bottom: 1px solid var(--border); }
 .type-head h2 { margin: 0; font-size: 20px; font-weight: 700; text-transform: none; letter-spacing: -0.01em; color: var(--text); }
@@ -596,10 +609,11 @@ table.grid { font-variant-numeric: tabular-nums; }
 #map[data-focus]:not([data-focus="ships"]) .leaflet-marker-icon.ship:not(.selected),
 #map[data-focus]:not([data-focus="space"]) .leaflet-marker-icon.station:not(.selected) { opacity: 0.35; }
 
-/* Phones: the rail becomes a row of tabs that stays at the top while the panel scrolls. */
+/* When they don't all fit, the tabs keep their icons and counts and drop their names. */
+.type-tabs.compact .tab-name { display: none; }
+/* Phones: the tabs get a row of their own under the top bar. */
 @media (max-width: 760px) {
-  .rail { flex-direction: row; width: auto; overflow-x: auto; border-right: none; border-bottom: 1px solid var(--border);
-    position: sticky; top: 0; z-index: 1000; }
-  .rail > button[data-tab] { flex: none; min-width: 68px; }
-  .rail .spacer, .rail .rail-hide { display: none; }
+  #topbar { flex-wrap: wrap; row-gap: 6px; }
+  .type-tabs { order: 1; flex: 0 0 100%; justify-content: space-between; }
+  .type-tabs > button { padding: 0 8px; }
 }

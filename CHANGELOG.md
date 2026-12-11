@@ -6,6 +6,17 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-11
+
+### Changed
+
+- **Tabs in the top bar.** The tab for each kind of thing moved from the side panel's edge into the
+  top bar, leaving more room for the map. Click the open tab again to close the panel and show every
+  kind at full strength; any tab opens it again. In a narrow window the tabs keep just their icons
+  and counts.
+- **Alerts along the bottom of the map**, as pop-ups or, new under Settings → General, a line of
+  scrolling text. Scrolling text stays still for people who've asked their system for less motion.
+
 ## [0.5.0] - 2026-12-11
 
 ### Changed

@@ -44,7 +44,7 @@ def test_update_validation():
     assert SettingsUpdate(train_watch=" fel , afs ", train_boards="fel,FEL,hou").changes() == {
         "train_watch": "FEL,AFS", "train_boards": "FEL,HOU"}
     assert SettingsUpdate(train_watch="").changes() == {"train_watch": ""}
-    for bad in ({"home_lat": 91}, {"radius_km": 1000}, {"distance_unit": "furlongs"},
+    for bad in ({"home_lat": 91}, {"radius_km": 1000}, {"distance_unit": "furlongs"}, {"alert_style": "banner"},
                 {"train_watch": "FEL"}, {"train_watch": "FEL,FEL"}, {"train_boards": "A,B,C,D,E"},
                 {"data_dir": "/etc"}, {"nrod_password": "x" * 500}):
         with pytest.raises(ValidationError):
@@ -88,16 +88,17 @@ def test_settings_api_saves_and_restarts(client, env):
 
     old_state = main.app.state.runtime.state
     resp = client.put("/api/settings", json={"home_name": "Cottage", "home_lat": 51.48, "home_lon": -0.4,
-                                             "distance_unit": "mi", "radius_km": 150})
+                                             "distance_unit": "mi", "alert_style": "ticker", "radius_km": 150})
     assert resp.status_code == 200 and resp.json()["restarted"]
     # radius_km matches the .env value, so only real changes are stored.
     assert json.loads((env / "settings.json").read_text()) == {
-        "home_name": "Cottage", "home_lat": 51.48, "home_lon": -0.4, "distance_unit": "mi"}
+        "home_name": "Cottage", "home_lat": 51.48, "home_lon": -0.4, "distance_unit": "mi", "alert_style": "ticker"}
     # The running app picked them up.
     assert main.app.state.runtime.state is not old_state
     cfg = client.get("/api/config").json()
     assert cfg["home"] == {"lat": 51.48, "lon": -0.4, "name": "Cottage"}
     assert cfg["units"]["distance"] == "mi"
+    assert cfg["alert_style"] == "ticker"
 
     # Saving the same values again doesn't restart.
     assert not client.put("/api/settings", json={"home_name": "Cottage"}).json()["restarted"]

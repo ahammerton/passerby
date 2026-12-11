@@ -35,6 +35,8 @@ class Settings(BaseSettings):
     interesting_alerts: Literal["all", "emergencies", "off"] = "all"
     # Aircraft icons in their airline's colours (others by altitude), or all by altitude.
     aircraft_colours: Literal["airline", "altitude"] = "airline"
+    # How alerts show on the map: pop-ups along the bottom, or a line of scrolling text across it.
+    alert_style: Literal["popup", "ticker"] = "popup"
 
     # Aircraft inside this radius count as "overhead" and trigger alerts.
     alert_radius_km: float = 10.0
