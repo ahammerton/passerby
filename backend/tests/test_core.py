@@ -89,6 +89,19 @@ def test_aggregator_filters_radius_stale_and_sorts():
     assert [a.icao24 for a in agg.snapshot(now)] == ["near", "mid"]
 
 
+def test_aircraft_from_a_slow_feed_stay_until_its_next_poll():
+    agg = Aggregator(home_lat=HOME[0], home_lon=HOME[1], radius_km=100, alert_radius_km=10,
+                     stale_after=60, priorities={"readsb": 10, "adsblol": 0},
+                     intervals={"readsb": 2, "adsblol": 200})
+    now = time.time()
+    agg.update("adsblol", [
+        make_aircraft("polled", "adsblol", 51.5, -0.45, last_seen=now - 150),  # between polls: kept
+        make_aircraft("gone", "adsblol", 51.5, -0.45, last_seen=now - 300),    # next poll overdue: dropped
+    ])
+    agg.update("readsb", [make_aircraft("quiet", "readsb", 51.5, -0.45, last_seen=now - 70)])  # fast feed: dropped
+    assert [a.icao24 for a in agg.snapshot(now)] == ["polled"]
+
+
 def test_low_aircraft_are_not_overhead():
     agg = make_aggregator()
     agg.update("opensky", [
