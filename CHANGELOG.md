@@ -6,6 +6,30 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-11
+
+### Changed
+
+- **A tab for each kind of thing.** The drawer of tables under the map is gone, and the map fills
+  the window. The side panel has a rail of tabs instead (Aircraft, Trains, Buses, Ships, Space,
+  Roads, Weather), each with its feed's status and today's counts, what's happening now, and its
+  full table with its own filter. Departures moved into the Trains tab and the Today counts into the
+  Aircraft and Ships headers. Clicking something on the map opens its tab.
+- **A tidier look.** One set of line icons instead of emoji, quieter sentence-case section titles,
+  and sections with nothing in them are left out (a feed that fails still shows its error). The open
+  tab's markers stay bright on the map while the others fade back. On a phone the tabs run across
+  the top of the panel, under the map.
+- **The home button** moved from the map into the top bar, beside ☰, and fits the train radius
+  into the map at its current size, whether or not trains are on.
+
+### Fixed
+
+- **Aircraft vanishing between polls.** Since 0.4.0 adsb.lol is checked every 200 seconds and
+  OpenSky every 240, but aircraft were dropped 90 seconds after their last report, so without your
+  own receiver the map emptied for a couple of minutes at a time. Each feed's aircraft now stay
+  until its next check is due.
+- Map buttons no longer stay white after they're clicked in dark mode.
+
 ## [0.4.2] - 2026-11-24
 
 ### Fixed
