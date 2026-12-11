@@ -21,13 +21,17 @@ train is about to pass, and keeps a history of what it has seen.
   (or everything, if you prefer). Military aircraft are olive green, and aircraft not yet identified are
   see-through. Hovering over one shows its flight number, airline, origin → destination (airports and
   cities) and aircraft model.
-- **Layout:** the map sits over a resizable drawer of tables (✈ Aircraft, 🚆 Trains and 🚌 Buses, with a filter).
-  A side panel has three tabs: **Now** (grouped into ✈ Aircraft: overhead now; 🚆 Trains: passing home;
-  🚌 Buses: near home; 📊 Today: counts), **Departures** and **Weather**.
-  Click a group's heading to fold it away, or ▸ to hide the whole panel (◂ at the edge brings it back);
-  both are remembered.
-  Clicking an aircraft, train or bus (on the map, in the Now tab or in a table) centres the map on it
-  and shows its details at the top of the side panel; ✕, Esc or clicking anywhere else clears it.
+- **Layout:** the map fills the window, with a side panel beside it. Down the panel's edge is a rail
+  of tabs, one for each kind of thing: **Aircraft**, **Trains**, **Buses**, **Ships**, **Space**,
+  **Roads** and **Weather** (only the ones you've turned on are shown). Each tab has a header with its
+  feed's status and today's counts, then what's happening now (overhead, passing home, near home…),
+  then its full table with a filter box. Sections with nothing in them are left out.
+  The open tab's markers stay bright on the map while the others fade back. ▸ at the foot of the rail
+  hides the panel (◂ at the edge brings it back); the open tab and a hidden panel are remembered.
+  On a phone the panel sits under the map and the tabs run across its top.
+  Clicking an aircraft, train or bus (on the map, in a list or in a table) opens its tab, centres the
+  map on it and shows its details at the top of the panel; ✕, Esc or clicking anywhere else clears it.
+  The ⌂ button beside ☰ fits the train radius around home into the map.
   Between updates, planes keep moving smoothly along their last known heading and speed (following
   their turn, if they're turning), then ease onto each new position.
 - **Overhead alerts**: an in-page toast, plus a browser notification when served over HTTPS
@@ -207,7 +211,7 @@ You get:
 - **Every train nearby** on the map: 🚆 for passenger trains, 🚂 for freight
   and locomotives. Their details show the train's headcode and type, its last
   and next reporting points, its platform and whether it's running late.
-- **Passing home** (Now tab, under 🚆 Trains): the trains actually about to
+- **Passing home** (Trains tab): the trains actually about to
   pass your house. Only trains tracked live and due within
   the next few minutes are listed (5 by default), plus a hint of the next
   scheduled one. A toast or notification comes a minute before each passes.
@@ -224,8 +228,8 @@ You get:
   with expected times based on its current delay.
 - **Departure boards** for the next two hours, with platforms, live running
   for trains already on their way, and cancellations.
-- **Station view:** click any station on the map (or a station name on the
-  Departures tab) for a plan of its platforms and tracks from OpenStreetMap.
+- **Station view:** click any station on the map (or a station name in
+  the Trains tab's departures) for a plan of its platforms and tracks from OpenStreetMap.
   - **Trains on the plan:** each train is a dot on its platform (hollow if
     arriving), and occupied platforms are highlighted.
   - **Alongside:** a platform-by-platform list (who's there, who's arriving,
@@ -309,7 +313,7 @@ its API key on the settings page's **🚆 Trains** tab (or
 
 - **Which stations:** the two "trains past home" stations and your departure
   boards (or, with neither set, the station nearest home), up to six.
-- **🚆 Rail disruptions** (Now tab):
+- **🚆 Rail disruptions** (Trains tab):
   - **Train companies:** the status of each company calling at those stations
     (from the timetable when trains are on, else the companies named in the
     disruptions): "✓ Good service" or what's wrong.
@@ -358,12 +362,12 @@ every 10 seconds.
   number and how long ago it reported.
 - **Area:** the app fetches buses within the bus radius of home (default
   10 km) every 15 seconds, and draws only those in view.
-- **🚌 Buses tab** (in the drawer under the map, next to Aircraft and Trains):
+- **Buses tab → All buses:**
   every bus within the radius, nearest first, with route, destination,
   operator, heading, when it last reported and distance from home. It works
   at any zoom, and the filter box searches it. Click a row to zoom in to
   that bus and show its details.
-- **Now tab → 🚌 Buses:** buses within a mile of home (1.6 km when distances
+- **Buses tab → Near home:** buses within a mile of home (1.6 km when distances
   are in kilometres), nearest first, with route, destination, distance,
   heading and report age. Click one to zoom to it.
 
@@ -372,7 +376,7 @@ operator, route, first stop and departure time), and its position along
 that journey's stops gives its delay.
 - **Details:** "+4m", "On time" or "2 min early"; the stop it's at; and the next
   five stops, with the timetabled time crossed out when it's running late.
-- **Buses tab** gets *Next stop* and *Running* columns. The Now tab shows the
+- **Buses table** gets *Next stop* and *Running* columns. *Near home* shows the
   delay too.
 - **Not started:** a bus showing its next journey before it starts (often
   while still at the terminus) shows "Starts 17:36" instead of a delay.
@@ -396,7 +400,7 @@ BODS's disruptions feed (SIRI-SX), using the same API key, every 10 minutes.
   that names its stops counts if one is within the bus radius. One that names
   no stops counts if at least half its routes run near home: route numbers
   repeat between towns.
-- **Now tab → 🚌 Buses → Disruptions:** each with when ("Until Mon 2 Nov",
+- **Buses tab → Disruptions:** each with when ("Until Mon 2 Nov",
   "From Thu 6 Nov") and the routes affected. Click one for the full notice,
   with its stops marked ⚠ on the map.
 - **Buses** on a route with a disruption on now carry a ⚠ on their badge, and
@@ -428,7 +432,7 @@ settings page's **🚧 Roads** tab (or `NATIONAL_HIGHWAYS_API_KEY` in `.env`).
   lane closed after a crash, fetched every 2 minutes.
 - **Map (🚧 Roads layer):** each closure drawn along the road: red for
   incidents, orange for roadworks, dashed until it's in force.
-- **Now tab → 🚧 Roads:** incidents first, then what's on now, then what's
+- **Roads tab:** incidents first, then what's on now, then what's
   coming ("Fri 30 Oct 21:00 – Sat 31 Oct 06:00"). Click one for its details;
   the map fits it in view.
 - **Settings:** on/off and the road radius (default 15 km).
@@ -451,7 +455,7 @@ saved. Ships stay off until there's a key (or your own receiver, below).
   craft, orange fishing, cyan tugs and pilots, grey military. Moored and
   anchored ships are dots. Zoomed out, only ships 60 m or longer (and
   passenger, military and rescue vessels) are drawn.
-- **Ships tab** (under the map): name, type, flag, status, destination and
+- **Ships tab → All ships:** name, type, flag, status, destination and
   ETA, size and distance, nearest first. Click one for its details and the
   track of its last half hour; the details link to MarineTraffic and
   VesselFinder.
@@ -461,7 +465,7 @@ saved. Ships stay off until there's a key (or your own receiver, below).
   typed in full are shown as they are. The code list (about 30,000 ports) is
   downloaded once and kept in `data/ports.json.gz`, refreshed every 90 days.
 - **Interesting ships** get a gold ring on the map, a ✨ badge, and a place
-  in the side panel's **🚢 Ships** group: cruise ships (passenger ships 200 m
+  in the Ships tab's **Interesting now** list: cruise ships (passenger ships 200 m
   or longer), warships 60 m or longer, any ship 300 m or longer, and a few
   famous ships by name. Emergency beacons (AIS-SART, man overboard, EPIRB)
   get a pulsing red ring. Smaller military craft are listed but not marked.
@@ -471,7 +475,7 @@ saved. Ships stay off until there's a key (or your own receiver, below).
   isn't news, one sailing past is. Choose all, emergencies only, or none.
 - **History:** each ship's visits are logged in `data/ships.db`, so its
   details say "First time seen here" or "3rd visit · last here 2 Nov", and
-  the **📊 Today** panel counts the vessels seen in the last 24 hours.
+  the Ships tab's header counts the vessels seen in the last 24 hours.
 - **Positions every few minutes:** aisstream.io passes on a ship's position
   about every 2–3 minutes (sometimes less often), so the map moves each ship
   on by its speed and course in between. A ship is dropped after 30 minutes
@@ -509,7 +513,7 @@ On by default and needs no key (`SPACE_ENABLED`, or Settings → Space).
 - **On the map:** the International Space Station and Tiangong, China's space station,
   moving live. Their path is drawn for the last 10 minutes (solid) and the next orbit
   (dashed). A station glows when it's above your horizon.
-- **Passes:** the side panel lists the station passes you can see over the next 3 days:
+- **Passes:** the Space tab lists the station passes you can see over the next 3 days:
   where each one appears, its highest point, and whether it sets or fades into Earth's
   shadow. Selecting a station also lists the passes you can't see, and why (daylight,
   Earth's shadow or too low).
