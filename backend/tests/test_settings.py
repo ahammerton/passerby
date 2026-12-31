@@ -1,4 +1,5 @@
 import json
+import os
 
 import pytest
 from fastapi.testclient import TestClient
@@ -11,6 +12,12 @@ from app.user_settings import SettingsUpdate
 
 STATIONS = {"FEL": Station("FEL", "Feltham", 51.447858, -0.409758),
             "AFS": Station("AFS", "Ashford (Surrey)", 51.436585, -0.468077)}
+
+
+def assert_owner_only(path):
+    # Windows has no Unix permission bits: Python always reports 0o666 there.
+    if os.name != "nt":
+        assert path.stat().st_mode & 0o777 == 0o600
 
 
 @pytest.fixture
@@ -127,7 +134,7 @@ def test_logins_are_checked_saved_and_never_returned(client, env, monkeypatch):
     assert resp.status_code == 200 and body["restarted"]
     assert body["values"]["nrod_username"] == "me@example.com" and body["secrets"]["nrod_password"]
     assert "right" not in resp.text and "right" not in client.get("/api/settings").text
-    assert (env / "settings.json").stat().st_mode & 0o777 == 0o600
+    assert_owner_only(env / "settings.json")
     assert config.get_settings().nrod_password == "right"
     assert checked == [("me@example.com", "wrong"), ("me@example.com", "right")]
 

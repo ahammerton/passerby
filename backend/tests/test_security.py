@@ -1,6 +1,4 @@
 import asyncio
-import os
-import stat
 
 import pytest
 from fastapi import HTTPException
@@ -9,7 +7,7 @@ from starlette.websockets import WebSocketDisconnect
 
 from app import config, main
 from app.security import AdminAuth, host_allowed, same_origin
-from tests.test_settings import client, env  # noqa: F401  (fixtures)
+from tests.test_settings import assert_owner_only, client, env  # noqa: F401  (fixtures)
 
 
 def test_local_hosts_are_allowed_and_public_names_are_not():
@@ -75,7 +73,7 @@ def test_sessions(tmp_path):
     assert not auth.valid(None) and not auth.valid("junk")
     # Changing the password signs everyone out; the key file is owner-only.
     assert not AdminAuth("changed", tmp_path).valid(token, now=2000)
-    assert stat.S_IMODE(os.stat(tmp_path / "secret.key").st_mode) == 0o600
+    assert_owner_only(tmp_path / "secret.key")
     assert AdminAuth("", tmp_path).valid(None)  # no password set: everything allowed
 
 
@@ -116,7 +114,7 @@ def test_admin_password_guards_settings(client, env, monkeypatch):
 
 def test_settings_file_is_owner_only(env):
     config.write_overrides(env, {"nrod_password": "secret"})
-    assert stat.S_IMODE(os.stat(env / "settings.json").st_mode) == 0o600
+    assert_owner_only(env / "settings.json")
 
 
 def test_photo_links_must_be_https():
